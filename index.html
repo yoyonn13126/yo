@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人開銷管理系統｜記帳網頁版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9eaff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3.5 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">個人開銷管理系統</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                本機瀏覽器獨立儲存
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">每位使用者的記帳資料皆獨立保存於個人裝置，安全無外洩風險</p>
+          </div>
+        </div>
+
+        <!-- 快捷操作區 -->
+        <div class="flex items-center gap-2">
+          <button onclick="openAddExpenseModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition active:scale-[0.99]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            新增消費
+          </button>
+          <button onclick="quickBackup()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition" title="立即建立資料庫備份快照">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span class="hidden md:inline">快速備份</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主功能分頁籤 -->
+      <nav class="flex space-x-1 overflow-x-auto pb-px -mb-px" aria-label="功能分頁">
+        <button data-tab="expenses" onclick="switchTab('expenses')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-brand-600 text-brand-600 transition">
+          1. 消費與退款管理
+        </button>
+        <button data-tab="budgets" onclick="switchTab('budgets')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
+          2. 預算設定與警示
+        </button>
+        <button data-tab="reports" onclick="switchTab('reports')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
+          3. 消費統計報表
+        </button>
+        <button data-tab="categories" onclick="switchTab('categories')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
+          4. 消費類別管理
+        </button>
+        <button data-tab="backup" onclick="switchTab('backup')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
+          5. 資料備份與還原
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 全域預算 80% 警示橫幅區 -->
+  <div id="global-alert-banner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden">
+    <div id="global-alert-container" class="space-y-2"></div>
+  </div>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== 分頁 1：消費與退款管理 ==================== -->
+    <section id="tab-expenses" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="expense-summary-cards"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            查詢與篩選條件
+          </h2>
+          <span class="text-xs text-slate-400">依消費日期由新到舊排序</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">查詢模式</label>
+            <select id="filter-mode" onchange="onFilterModeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+              <option value="5">5. 全部紀錄</option>
+              <option value="1" selected>1. 依月份查詢 (YYYY-MM)</option>
+              <option value="2">2. 依類別查詢（含停用）</option>
+              <option value="3">3. 依單一日期查詢</option>
+              <option value="4">4. 依日期區間查詢</option>
+            </select>
+          </div>
+          <div id="filter-dynamic-inputs" class="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div class="md:col-span-3 flex gap-2">
+            <button onclick="renderExpensesTable()" class="flex-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition">
+              執行查詢
+            </button>
+            <button onclick="resetFilters()" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-sm font-medium transition">
+              重置
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-slate-800">消費明細列表</h3>
+            <span id="expense-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">0 筆</span>
+          </div>
+          <div class="text-xs text-slate-500">
+            提示：已有退款關聯的紀錄受完整性保護，不可直接刪除
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-4">ID</th>
+                <th class="py-3 px-4">消費日期</th>
+                <th class="py-3 px-4">類別</th>
+                <th class="py-3 px-4">消費內容</th>
+                <th class="py-3 px-4 text-right">原始金額</th>
+                <th class="py-3 px-4 text-right">累計退款</th>
+                <th class="py-3 px-4 text-right">淨支出</th>
+                <th class="py-3 px-4 text-center">操作功能</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：預算設定與管理 ==================== -->
+    <section id="tab-budgets" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">每月預算設定與管理</h2>
+            <p class="text-sm text-slate-500 mt-0.5">設定每月總預算與各啟用類別預算；當淨支出達預算 80% 以上時自動觸發提醒。</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="budget-month-input" class="text-sm font-medium text-slate-700">設定月份：</label>
+            <input type="month" id="budget-month-input" onchange="loadBudgetForm()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+          </div>
+        </div>
+
+        <form id="budget-form" onsubmit="saveBudgets(event)" class="mt-6 space-y-6">
+          <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-brand-100 text-brand-700 mb-1">TOTAL BUDGET</span>
+                <h3 class="text-base font-bold text-slate-900">每月總預算（元）</h3>
+                <p class="text-xs text-slate-500">輸入 0 代表未限制總預算</p>
+              </div>
+              <div class="w-full sm:w-56">
+                <input type="text" inputmode="numeric" pattern="[0-9]*" id="total-budget-input" required oninput="updateBudgetLiveSummary()" class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-right text-lg font-bold text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" placeholder="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-800">各啟用類別預算（元）</h3>
+              <span id="category-budget-sum-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">類別加總：0 元</span>
+            </div>
+            <div id="budget-exceed-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+              警告：類別預算加總已超過每月總預算（儲存時仍會依原規則寫入）。
+            </div>
+            <div id="category-budgets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div class="flex justify-end pt-4 border-t border-slate-100">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+              儲存本月預算設定
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：消費統計報表 ==================== -->
+    <section id="tab-reports" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">月度消費統計報表</h2>
+            <p class="text-sm text-slate-500">退款金額依「原始消費月份」歸屬計算實際淨支出與預算執行率。</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="report-month-input" class="text-sm font-medium text-slate-700">報表月份：</label>
+            <input type="month" id="report-month-input" onchange="renderReport()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-brand-500 outline-none" />
+          </div>
+        </div>
+
+        <div id="report-kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        <div id="report-overall-progress" class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 overflow-x-auto border border-slate-200 rounded-2xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                  <th class="py-3 px-4">類別</th>
+                  <th class="py-3 px-3 text-right">原始</th>
+                  <th class="py-3 px-3 text-right">退款</th>
+                  <th class="py-3 px-3 text-right">淨支出</th>
+                  <th class="py-3 px-3 text-right">預算</th>
+                  <th class="py-3 px-4 text-right">使用率</th>
+                </tr>
+              </thead>
+              <tbody id="report-category-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div class="lg:col-span-5 bg-slate-50/70 rounded-2xl border border-slate-200 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-slate-800">各類別淨支出佔比</h3>
+            <div id="report-visual-bars" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：消費類別管理 ==================== -->
+    <section id="tab-categories" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-bold text-slate-900">新增自訂類別</h2>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              系統預設類別（食、衣、住、行、樂）受保護不可修改、停用或刪除。您可建立自訂類別以符合個人記帳需求。
+            </p>
+            <form onsubmit="addCategory(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">類別名稱</label>
+                <input type="text" id="new-category-name" maxlength="20" placeholder="例如：醫療、學習、投資..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+                建立類別
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-base font-bold text-slate-900">所有消費類別清單</h2>
+              <span class="text-xs text-slate-500">停用類別將保留歷史紀錄，但無法用於新增消費</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                    <th class="py-3 px-4">ID</th>
+                    <th class="py-3 px-4">類別名稱</th>
+                    <th class="py-3 px-4">屬性 / 狀態</th>
+                    <th class="py-3 px-4 text-right">關聯消費筆數</th>
+                    <th class="py-3 px-4 text-right">管理操作</th>
+                  </tr>
+                </thead>
+                <tbody id="categories-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 5：資料備份與還原 ==================== -->
+    <section id="tab-backup" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">資料庫備份與還原中心</h2>
+            <p class="text-sm text-slate-500">支援瀏覽器快照與 JSON 檔案匯出/匯入，方便在不同裝置之間轉移記帳資料。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="createBackupSnapshot(true)" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+              + 立即建立備份快照
+            </button>
+            <button onclick="exportJsonFile()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+              匯出 JSON 檔
+            </button>
+            <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">
+              匯入 JSON 檔
+              <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
+            </label>
+            <button onclick="confirmResetDemoData()" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-medium transition">
+              重置為預設範例資料
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold text-slate-800 mb-3">系統內建備份快照歷史</h3>
+          <div id="backup-list-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== Modal 1：新增 / 修改消費紀錄 ==================== -->
+  <div id="expense-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 p-4" onclick="if(event.target===this) closeModal('expense-modal')">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 relative z-10">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900">新增消費紀錄</h3>
+        <button type="button" onclick="closeModal('expense-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="expense-form" onsubmit="submitExpenseForm(event)" class="space-y-4">
+        <input type="hidden" id="expense-edit-id" />
+
+        <div>
+          <label for="expense-category-select" class="block text-xs font-semibold text-slate-700 mb-1">消費類別（僅顯示啟用中類別）</label>
+          <select id="expense-category-select" required class="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="expense-date-input" class="block text-xs font-semibold text-slate-700 mb-1">消費日期（不可為未來日期）</label>
+            <input type="date" id="expense-date-input" required class="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+          </div>
+          <div>
+            <label for="expense-amount-input" class="block text-xs font-semibold text-slate-700 mb-1">消費金額（正整數元）</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" id="expense-amount-input" autocomplete="off" required placeholder="請輸入金額，如 150" class="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-slate-500 mr-1">快捷累加：</span>
+          <button type="button" onclick="adjustAmountInput('expense-amount-input', 50)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 border border-slate-200 transition">+50</button>
+          <button type="button" onclick="adjustAmountInput('expense-amount-input', 100)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 border border-slate-200 transition">+100</button>
+          <button type="button" onclick="adjustAmountInput('expense-amount-input', 500)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 border border-slate-200 transition">+500</button>
+          <button type="button" onclick="adjustAmountInput('expense-amount-input', 1000)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 border border-slate-200 transition">+1000</button>
+          <button type="button" onclick="clearAmountInput('expense-amount-input')" class="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-600 transition ml-auto">清除</button>
+        </div>
+
+        <div id="edit-refund-hint" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"></div>
+
+        <div>
+          <label for="expense-content-input" class="block text-xs font-semibold text-slate-700 mb-1">消費內容（不可空白）</label>
+          <input type="text" id="expense-content-input" required maxlength="100" placeholder="例如：午餐便當、高鐵車票..." class="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('expense-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-medium">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm">儲存紀錄</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：退款管理視窗 ==================== -->
+  <div id="refund-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 p-4" onclick="if(event.target===this) closeModal('refund-modal')">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 relative z-10">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">退款管理與紀錄</h3>
+        <button type="button" onclick="closeModal('refund-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="refund-expense-info" class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-sm space-y-1.5"></div>
+
+      <div>
+        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">該筆消費歷史退款明細</h4>
+        <div id="refund-history-list" class="max-h-36 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-sm"></div>
+      </div>
+
+      <form id="refund-form" onsubmit="submitRefundForm(event)" class="space-y-4 pt-2 border-t border-slate-100">
+        <input type="hidden" id="refund-expense-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="refund-amount-input" class="block text-xs font-semibold text-slate-700 mb-1">本次退款金額（元）</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" id="refund-amount-input" autocomplete="off" required placeholder="請輸入退款金額" class="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+          </div>
+          <div>
+            <label for="refund-date-input" class="block text-xs font-semibold text-slate-700 mb-1">退款日期（不可早於消費日）</label>
+            <input type="date" id="refund-date-input" required class="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-slate-500 mr-1">快捷累加：</span>
+          <button type="button" onclick="adjustAmountInput('refund-amount-input', 50)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition">+50</button>
+          <button type="button" onclick="adjustAmountInput('refund-amount-input', 100)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition">+100</button>
+          <button type="button" onclick="adjustAmountInput('refund-amount-input', 500)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition">+500</button>
+          <button type="button" onclick="adjustAmountInput('refund-amount-input', 1000)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition">+1000</button>
+          <button type="button" onclick="clearAmountInput('refund-amount-input')" class="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-600 transition ml-auto">清除</button>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('refund-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-medium">關閉</button>
+          <button type="submit" id="refund-submit-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">確認退款</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：修改類別名稱 ==================== -->
+  <div id="edit-category-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 p-4" onclick="if(event.target===this) closeModal('edit-category-modal')">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative z-10">
+      <h3 class="text-base font-bold text-slate-900">修改自訂類別名稱</h3>
+      <form onsubmit="submitEditCategory(event)" class="space-y-4">
+        <input type="hidden" id="edit-category-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">新類別名稱</label>
+          <input type="text" id="edit-category-name" required maxlength="20" class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('edit-category-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">儲存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：通用二次確認視窗 ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4" onclick="if(event.target===this) closeModal('confirm-modal')">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative z-10">
+      <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">確認操作</h3>
+      <p id="confirm-modal-message" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-medium">取消</button>
+        <button type="button" id="confirm-modal-yes-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息提示容器 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    const STORAGE_KEY = 'expense_manager_github_pages_v1';
+    const BACKUPS_KEY = 'expense_manager_github_backups_v1';
+    const DEFAULT_CATEGORIES = ['食', '衣', '住', '行', '樂'];
+
+    let db = {
+      categories: [],
+      expenses: [],
+      refunds: [],
+      monthly_budgets: [],
+      seq: { categories: 0, expenses: 0, refunds: 0 }
+    };
+
+    let confirmCallback = null;
+
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCurrentMonthStr() {
+      return getTodayStr().slice(0, 7);
+    }
+
+    function isValidDate(dateStr, allowFuture = false) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || (dt.getMonth() + 1) !== m || dt.getDate() !== d) return false;
+      if (!allowFuture && dateStr > getTodayStr()) return false;
+      return true;
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('zh-TW');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function parseCleanInt(rawVal) {
+      if (rawVal === null || rawVal === undefined) return NaN;
+      const normalized = String(rawVal).trim().replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      return /^\d+$/.test(normalized) ? Number(normalized) : NaN;
+    }
+
+    function adjustAmountInput(inputId, delta) {
+      const inp = document.getElementById(inputId);
+      if (!inp || inp.disabled) return;
+      const current = parseCleanInt(inp.value);
+      const base = Number.isFinite(current) ? current : 0;
+      const maxAttr = inp.dataset.maxAmount ? Number(inp.dataset.maxAmount) : Infinity;
+      inp.value = String(Math.min(base + delta, maxAttr));
+      inp.focus();
+    }
+
+    function clearAmountInput(inputId) {
+      const inp = document.getElementById(inputId);
+      if (!inp || inp.disabled) return;
+      inp.value = '';
+      inp.focus();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function seedDefaultDatabase() {
+      const today = getTodayStr();
+      const ym = getCurrentMonthStr();
+      const safeDate = d => (d > today ? today : d);
+
+      db = {
+        categories: [
+          { id: 1, name: '食', is_default: 1, active: 1 },
+          { id: 2, name: '衣', is_default: 1, active: 1 },
+          { id: 3, name: '住', is_default: 1, active: 1 },
+          { id: 4, name: '行', is_default: 1, active: 1 },
+          { id: 5, name: '樂', is_default: 1, active: 1 },
+          { id: 6, name: '醫療保健', is_default: 0, active: 1 }
+        ],
+        expenses: [
+          { id: 1, category_id: 1, expense_date: safeDate(`${ym}-02`), amount: 280, content: '商業午餐與手搖飲' },
+          { id: 2, category_id: 3, expense_date: safeDate(`${ym}-05`), amount: 12000, content: '本月房屋租金' },
+          { id: 3, category_id: 2, expense_date: safeDate(`${ym}-08`), amount: 2400, content: '網購外套與休閒褲（部分退貨）' },
+          { id: 4, category_id: 4, expense_date: safeDate(`${ym}-11`), amount: 1200, content: 'TPASS 通勤月票儲值' },
+          { id: 5, category_id: 5, expense_date: today, amount: 850, content: '週末電影票與爆米花' }
+        ],
+        refunds: [
+          { id: 1, expense_id: 3, refund_date: safeDate(`${ym}-11`), amount: 900 }
+        ],
+        monthly_budgets: [
+          { month: ym, category_id: null, amount: 20000 },
+          { month: ym, category_id: 1, amount: 6000 },
+          { month: ym, category_id: 2, amount: 1800 },
+          { month: ym, category_id: 3, amount: 12000 },
+          { month: ym, category_id: 4, amount: 1500 },
+          { month: ym, category_id: 5, amount: 2000 }
+        ],
+        seq: { categories: 6, expenses: 5, refunds: 1 }
+      };
+      saveDB();
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) { seedDefaultDatabase(); return; }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.refunds)) {
+          throw new Error('結構異常');
+        }
+        db = parsed;
+      } catch {
+        seedDefaultDatabase();
+      }
+    }
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function getExpenseRefundTotal(expenseId) {
+      return db.refunds.filter(r => r.expense_id === expenseId).reduce((sum, r) => sum + r.amount, 0);
+    }
+
+    function getMonthTotals(monthStr, categoryId = null) {
+      const targetExpenses = db.expenses.filter(e =>
+        e.expense_date.startsWith(monthStr) && (categoryId === null ? true : e.category_id === categoryId)
+      );
+      let raw = 0, refund = 0;
+      for (const e of targetExpenses) {
+        raw += e.amount;
+        refund += getExpenseRefundTotal(e.id);
+      }
+      return { raw, refund, net: raw - refund };
+    }
+
+    function getBudgetAmount(monthStr, categoryId = null) {
+      const found = db.monthly_budgets.find(b => b.month === monthStr && b.category_id === categoryId);
+      return found ? found.amount : 0;
+    }
+
+    function checkAndRenderAlerts(monthStr = getCurrentMonthStr(), triggerToast = false) {
+      const alerts = [];
+      const totalB = getBudgetAmount(monthStr, null);
+      const totalNet = getMonthTotals(monthStr, null).net;
+      if (totalB > 0 && (totalNet / totalB) * 100 >= 80) {
+        alerts.push({ label: '總預算提醒', month: monthStr, ratio: (totalNet / totalB) * 100, net: totalNet, budget: totalB });
+      }
+      for (const c of db.categories) {
+        const cb = getBudgetAmount(monthStr, c.id);
+        if (cb <= 0) continue;
+        const cnet = getMonthTotals(monthStr, c.id).net;
+        if ((cnet / cb) * 100 >= 80) {
+          alerts.push({ label: `「${c.name}」類別提醒`, month: monthStr, ratio: (cnet / cb) * 100, net: cnet, budget: cb });
+        }
+      }
+
+      const banner = document.getElementById('global-alert-banner');
+      const container = document.getElementById('global-alert-container');
+      if (alerts.length === 0) {
+        banner.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      banner.classList.remove('hidden');
+      container.innerHTML = alerts.map(a => {
+        const isOver = a.ratio > 100;
+        const isFull = a.ratio === 100;
+        return `
+          <div class="rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm ${isOver ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold text-white ${isOver ? 'bg-rose-600' : 'bg-amber-500'}">${isOver ? '已超支' : (isFull ? '已達預算上限' : '達 80% 警戒')}</span>
+              <span class="font-semibold">【${escapeHtml(a.label)}】</span>
+              <span>${a.month} 淨支出 <strong>${fmtMoney(a.net)}</strong> 元 / 預算 ${fmtMoney(a.budget)} 元</span>
+            </div>
+            <span class="font-bold">使用率 ${a.ratio.toFixed(1)}%</span>
+          </div>`;
+      }).join('');
+
+      if (triggerToast) {
+        const first = alerts[0];
+        showToast(`【${first.label}】${first.month} 使用率已達 ${first.ratio.toFixed(1)}%！`, first.ratio >= 100 ? 'error' : 'warning');
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('border-brand-600', active);
+        btn.classList.toggle('text-brand-600', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+      if (tabName === 'expenses') { renderExpenseSummaryCards(); renderExpensesTable(); }
+      else if (tabName === 'budgets') loadBudgetForm();
+      else if (tabName === 'reports') renderReport();
+      else if (tabName === 'categories') renderCategoriesTable();
+      else if (tabName === 'backup') renderBackupList();
+    }
+
+    function renderExpenseSummaryCards() {
+      const ym = getCurrentMonthStr();
+      const t = getMonthTotals(ym);
+      const b = getBudgetAmount(ym, null);
+      const remain = b > 0 ? b - t.net : null;
+
+      document.getElementById('expense-summary-cards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">${ym} 原始消費總額</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">${fmtMoney(t.raw)} <span class="text-xs font-normal text-slate-500">元</span></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">${ym} 累計退款金額</div>
+          <div class="text-2xl font-bold text-emerald-600 mt-1">-${fmtMoney(t.refund)} <span class="text-xs font-normal text-slate-500">元</span></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">${ym} 實際淨支出</div>
+          <div class="text-2xl font-bold text-brand-600 mt-1">${fmtMoney(t.net)} <span class="text-xs font-normal text-slate-500">元</span></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">${ym} 總預算剩餘</div>
+          <div class="text-2xl font-bold ${remain !== null && remain < 0 ? 'text-rose-600' : 'text-slate-900'} mt-1">
+            ${remain !== null ? fmtMoney(remain) + ' <span class="text-xs font-normal text-slate-500">元</span>' : '<span class="text-base text-slate-400">未設定總預算</span>'}
+          </div>
+        </div>`;
+    }
+
+    function onFilterModeChange() {
+      const mode = document.getElementById('filter-mode').value;
+      const container = document.getElementById('filter-dynamic-inputs');
+      const ym = getCurrentMonthStr();
+      const today = getTodayStr();
+
+      if (mode === '1') {
+        container.innerHTML = `<div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">選擇月份 (YYYY-MM)</label><input type="month" id="filter-month" value="${ym}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 outline-none" /></div>`;
+      } else if (mode === '2') {
+        const opts = db.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.active ? '' : '（已停用）'}</option>`).join('');
+        container.innerHTML = `<div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">選擇類別</label><select id="filter-category" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 outline-none">${opts}</select></div>`;
+      } else if (mode === '3') {
+        container.innerHTML = `<div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">單一日期</label><input type="date" id="filter-single-date" value="${today}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 outline-none" /></div>`;
+      } else if (mode === '4') {
+        container.innerHTML = `<div><label class="block text-xs font-medium text-slate-600 mb-1">起日</label><input type="date" id="filter-start-date" value="${ym}-01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 outline-none" /></div><div><label class="block text-xs font-medium text-slate-600 mb-1">迄日</label><input type="date" id="filter-end-date" value="${today}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 outline-none" /></div>`;
+      } else {
+        container.innerHTML = `<div class="sm:col-span-2 flex items-center text-xs text-slate-500 bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-200/70">目前顯示全部歷史消費紀錄</div>`;
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-mode').value = '5';
+      onFilterModeChange();
+      renderExpensesTable();
+    }
+
+    function renderExpensesTable() {
+      const mode = document.getElementById('filter-mode').value;
+      let list = [...db.expenses];
+
+      if (mode === '1') {
+        const m = document.getElementById('filter-month')?.value || '';
+        if (!/^\d{4}-\d{2}$/.test(m)) { showToast('月份格式錯誤', 'error'); return; }
+        list = list.filter(e => e.expense_date.startsWith(m));
+      } else if (mode === '2') {
+        const cid = Number(document.getElementById('filter-category')?.value);
+        list = list.filter(e => e.category_id === cid);
+      } else if (mode === '3') {
+        const dt = document.getElementById('filter-single-date')?.value || '';
+        if (!isValidDate(dt, true)) { showToast('請選擇有效日期', 'error'); return; }
+        list = list.filter(e => e.expense_date === dt);
+      } else if (mode === '4') {
+        const start = document.getElementById('filter-start-date')?.value || '';
+        const end = document.getElementById('filter-end-date')?.value || '';
+        if (!isValidDate(start, true) || !isValidDate(end, true) || start > end) { showToast('起迄日期無效', 'error'); return; }
+        list = list.filter(e => e.expense_date >= start && e.expense_date <= end);
+      }
+
+      list.sort((a, b) => b.expense_date.localeCompare(a.expense_date) || b.id - a.id);
+      document.getElementById('expense-count-badge').textContent = `${list.length} 筆`;
+      const tbody = document.getElementById('expenses-table-body');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-slate-400 text-sm">查無符合條件的消費紀錄</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(e => {
+        const cat = db.categories.find(c => c.id === e.category_id) || { name: '未知', active: 0 };
+        const refundAmt = getExpenseRefundTotal(e.id);
+        const netAmt = e.amount - refundAmt;
+        const hasRefund = refundAmt > 0;
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">#${e.id}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-slate-700">${e.expense_date}</td>
+            <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold ${cat.active ? 'bg-brand-50 text-brand-700 border border-brand-200/70' : 'bg-slate-100 text-slate-500 border border-slate-200'}">${escapeHtml(cat.name)}</span></td>
+            <td class="py-3 px-4 text-slate-800 font-medium">${escapeHtml(e.content)}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap text-slate-600">${fmtMoney(e.amount)} 元</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap ${hasRefund ? 'text-emerald-600 font-medium' : 'text-slate-400'}">${hasRefund ? `-${fmtMoney(refundAmt)} 元` : '0 元'}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-slate-900">${fmtMoney(netAmt)} 元</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openRefundModal(${e.id})" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">退款</button>
+                <button onclick="openEditExpenseModal(${e.id})" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">修改</button>
+                <button onclick="requestDeleteExpense(${e.id})" class="px-2.5 py-1 rounded-lg text-xs font-medium ${hasRefund ? 'bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'} transition">刪除</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openAddExpenseModal() {
+      const activeCats = db.categories.filter(c => c.active === 1);
+      if (activeCats.length === 0) { showToast('目前沒有啟用中類別！', 'error'); return; }
+      document.getElementById('expense-modal-title').textContent = '新增消費紀錄';
+      document.getElementById('expense-edit-id').value = '';
+      document.getElementById('expense-category-select').innerHTML = activeCats.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      const dtInput = document.getElementById('expense-date-input');
+      dtInput.value = getTodayStr(); dtInput.max = getTodayStr();
+      const amtInput = document.getElementById('expense-amount-input');
+      amtInput.value = ''; delete amtInput.dataset.maxAmount;
+      document.getElementById('expense-content-input').value = '';
+      document.getElementById('edit-refund-hint').classList.add('hidden');
+      openModal('expense-modal');
+      setTimeout(() => amtInput.focus(), 50);
+    }
+
+    function openEditExpenseModal(id) {
+      const exp = db.expenses.find(e => e.id === id);
+      if (!exp) return;
+      const activeCats = db.categories.filter(c => c.active === 1);
+      const catList = [...activeCats];
+      if (!catList.some(c => c.id === exp.category_id)) {
+        const oldCat = db.categories.find(c => c.id === exp.category_id);
+        if (oldCat) catList.unshift(oldCat);
+      }
+      const refundAmt = getExpenseRefundTotal(id);
+      document.getElementById('expense-modal-title').textContent = `修改消費紀錄 (#${id})`;
+      document.getElementById('expense-edit-id').value = id;
+      document.getElementById('expense-category-select').innerHTML = catList.map(c => `<option value="${c.id}" ${c.id === exp.category_id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+      const dtInput = document.getElementById('expense-date-input');
+      dtInput.value = exp.expense_date; dtInput.max = getTodayStr();
+      const amtInput = document.getElementById('expense-amount-input');
+      amtInput.value = String(exp.amount); delete amtInput.dataset.maxAmount;
+      document.getElementById('expense-content-input').value = exp.content;
+
+      const hint = document.getElementById('edit-refund-hint');
+      if (refundAmt > 0) {
+        hint.textContent = `注意：此筆已有累計退款 ${fmtMoney(refundAmt)} 元，修改金額不可低於此數值。`;
+        hint.classList.remove('hidden');
+      } else { hint.classList.add('hidden'); }
+      openModal('expense-modal');
+      setTimeout(() => amtInput.focus(), 50);
+    }
+
+    function submitExpenseForm(event) {
+      event.preventDefault();
+      const editIdStr = document.getElementById('expense-edit-id').value;
+      const categoryId = Number(document.getElementById('expense-category-select').value);
+      const expenseDate = document.getElementById('expense-date-input').value;
+      const amount = parseCleanInt(document.getElementById('expense-amount-input').value);
+      const content = document.getElementById('expense-content-input').value.trim();
+
+      if (!isValidDate(expenseDate, false)) { showToast('日期無效或不可為未來日期！', 'error'); return; }
+      if (!Number.isInteger(amount) || amount < 1) { showToast('消費金額須為大於 0 的整數！', 'error'); return; }
+      if (!content) { showToast('消費內容不可空白！', 'error'); return; }
+
+      if (editIdStr === '') {
+        db.seq.expenses += 1;
+        db.expenses.push({ id: db.seq.expenses, category_id: categoryId, expense_date: expenseDate, amount, content });
+        saveDB(); closeModal('expense-modal');
+        showToast(`新增成功，紀錄 ID：#${db.seq.expenses}`, 'success');
+      } else {
+        const id = Number(editIdStr);
+        const exp = db.expenses.find(e => e.id === id);
+        if (!exp) return;
+        const refundAmt = getExpenseRefundTotal(id);
+        if (amount < refundAmt) { showToast(`新金額不可低於累計退款 (${refundAmt} 元)！`, 'error'); return; }
+        exp.category_id = categoryId; exp.expense_date = expenseDate; exp.amount = amount; exp.content = content;
+        saveDB(); closeModal('expense-modal');
+        showToast(`紀錄 #${id} 修改完成`, 'success');
+      }
+      renderExpenseSummaryCards(); renderExpensesTable();
+      checkAndRenderAlerts(expenseDate.slice(0, 7), true);
+    }
+
+    function requestDeleteExpense(id) {
+      const exp = db.expenses.find(e => e.id === id);
+      if (!exp) return;
+      if (getExpenseRefundTotal(id) > 0) { showToast('已有退款關聯，不可刪除！', 'error'); return; }
+      openConfirmModal('確定刪除此筆消費紀錄？', `即將刪除「#${id}｜${exp.content}（${fmtMoney(exp.amount)} 元）」。`, () => {
+        db.expenses = db.expenses.filter(e => e.id !== id);
+        saveDB(); renderExpenseSummaryCards(); renderExpensesTable();
+        checkAndRenderAlerts(exp.expense_date.slice(0, 7), false);
+        showToast(`紀錄 #${id} 已刪除`, 'success');
+      });
+    }
+
+    function openRefundModal(expenseId) {
+      const exp = db.expenses.find(e => e.id === expenseId);
+      if (!exp) return;
+      const cat = db.categories.find(c => c.id === exp.category_id) || { name: '未知' };
+      const refundTotal = getExpenseRefundTotal(expenseId);
+      const left = exp.amount - refundTotal;
+      const relatedRefunds = db.refunds.filter(r => r.expense_id === expenseId);
+
+      document.getElementById('refund-expense-id').value = expenseId;
+      document.getElementById('refund-expense-info').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-500">原始消費：</span><span class="font-bold text-slate-900">#${exp.id} ${escapeHtml(exp.content)}（${escapeHtml(cat.name)}）</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">消費日期：</span><span class="font-medium text-slate-700">${exp.expense_date}</span></div>
+        <div class="grid grid-cols-3 gap-2 pt-2 mt-2 border-t border-slate-200 text-center">
+          <div class="bg-white rounded-lg p-2 border"><div class="text-xs text-slate-500">原始金額</div><div class="font-bold">${fmtMoney(exp.amount)} 元</div></div>
+          <div class="bg-white rounded-lg p-2 border"><div class="text-xs text-slate-500">已退金額</div><div class="font-bold text-emerald-600">${fmtMoney(refundTotal)} 元</div></div>
+          <div class="bg-white rounded-lg p-2 border"><div class="text-xs text-slate-500">可退上限</div><div class="font-bold text-brand-600">${fmtMoney(left)} 元</div></div>
+        </div>`;
+
+      const historyEl = document.getElementById('refund-history-list');
+      historyEl.innerHTML = relatedRefunds.length === 0
+        ? `<div class="p-3 text-center text-xs text-slate-400">尚無任何退款紀錄</div>`
+        : relatedRefunds.map(r => `<div class="px-3.5 py-2 flex items-center justify-between bg-white"><span class="text-xs text-slate-600">退款日期：${r.refund_date}</span><span class="font-semibold text-emerald-600">+${fmtMoney(r.amount)} 元</span></div>`).join('');
+
+      const amtInput = document.getElementById('refund-amount-input');
+      const dtInput = document.getElementById('refund-date-input');
+      const submitBtn = document.getElementById('refund-submit-btn');
+      dtInput.value = getTodayStr(); dtInput.min = exp.expense_date; dtInput.max = getTodayStr();
+
+      if (left <= 0) {
+        amtInput.value = ''; amtInput.disabled = true; delete amtInput.dataset.maxAmount; amtInput.placeholder = '已全額退款';
+        submitBtn.disabled = true; submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        amtInput.disabled = false; amtInput.dataset.maxAmount = String(left); amtInput.value = String(left);
+        submitBtn.disabled = false; submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+      openModal('refund-modal');
+      if (left > 0) setTimeout(() => amtInput.focus(), 50);
+    }
+
+    function submitRefundForm(event) {
+      event.preventDefault();
+      const expenseId = Number(document.getElementById('refund-expense-id').value);
+      const amount = parseCleanInt(document.getElementById('refund-amount-input').value);
+      const refundDate = document.getElementById('refund-date-input').value;
+      const exp = db.expenses.find(e => e.id === expenseId);
+      if (!exp) return;
+      const left = exp.amount - getExpenseRefundTotal(expenseId);
+      if (!Number.isInteger(amount) || amount < 1 || amount > left) { showToast(`退款金額須介於 1 至 ${left} 元！`, 'error'); return; }
+      if (!isValidDate(refundDate, false) || refundDate < exp.expense_date) { showToast('退款日期無效或早於消費日期！', 'error'); return; }
+
+      db.seq.refunds += 1;
+      db.refunds.push({ id: db.seq.refunds, expense_id: expenseId, refund_date: refundDate, amount });
+      saveDB();
+      showToast(`退款完成！淨支出更新為 ${fmtMoney(left - amount)} 元`, 'success');
+      openRefundModal(expenseId); renderExpenseSummaryCards(); renderExpensesTable();
+      checkAndRenderAlerts(exp.expense_date.slice(0, 7), true);
+    }
+
+    function loadBudgetForm() {
+      const monthInput = document.getElementById('budget-month-input');
+      if (!monthInput.value) monthInput.value = getCurrentMonthStr();
+      const m = monthInput.value;
+      document.getElementById('total-budget-input').value = String(getBudgetAmount(m, null));
+      const activeCats = db.categories.filter(c => c.active === 1);
+      document.getElementById('category-budgets-grid').innerHTML = activeCats.map(c => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+          <div><div class="font-semibold text-sm text-slate-800">${escapeHtml(c.name)}</div><div class="text-xs text-slate-400">ID #${c.id}</div></div>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" data-cat-budget-id="${c.id}" value="${getBudgetAmount(m, c.id)}" required oninput="updateBudgetLiveSummary()" class="cat-budget-input w-32 rounded-lg border-2 border-slate-300 bg-white px-3 py-1.5 text-right text-sm font-semibold text-slate-800 focus:border-brand-500 outline-none" />
+        </div>`).join('');
+      updateBudgetLiveSummary();
+    }
+
+    function updateBudgetLiveSummary() {
+      const parsedTotal = parseCleanInt(document.getElementById('total-budget-input').value);
+      const totalVal = Number.isFinite(parsedTotal) ? parsedTotal : 0;
+      let catSum = 0;
+      document.querySelectorAll('.cat-budget-input').forEach(inp => {
+        const v = parseCleanInt(inp.value);
+        catSum += Number.isFinite(v) ? v : 0;
+      });
+      document.getElementById('category-budget-sum-badge').textContent = `類別加總：${fmtMoney(catSum)} 元`;
+      const warnEl = document.getElementById('budget-exceed-warning');
+      if (catSum > totalVal && totalVal >= 0) warnEl.classList.remove('hidden');
+      else warnEl.classList.add('hidden');
+    }
+
+    function saveBudgets(event) {
+      event.preventDefault();
+      const m = document.getElementById('budget-month-input').value;
+      const totalVal = parseCleanInt(document.getElementById('total-budget-input').value);
+      if (!Number.isInteger(totalVal) || totalVal < 0) { showToast('總預算須為非負整數', 'error'); return; }
+      const catEntries = [];
+      let catSum = 0;
+      for (const inp of document.querySelectorAll('.cat-budget-input')) {
+        const val = parseCleanInt(inp.value);
+        if (!Number.isInteger(val) || val < 0) { showToast('類別預算須為非負整數', 'error'); return; }
+        catEntries.push({ category_id: Number(inp.dataset.catBudgetId), amount: val });
+        catSum += val;
+      }
+      db.monthly_budgets = db.monthly_budgets.filter(b => b.month !== m);
+      db.monthly_budgets.push({ month: m, category_id: null, amount: totalVal });
+      for (const entry of catEntries) db.monthly_budgets.push({ month: m, category_id: entry.category_id, amount: entry.amount });
+      saveDB();
+      showToast(catSum > totalVal ? '警告：類別預算加總超過總預算，但已儲存。' : `${m} 預算設定已儲存！`, catSum > totalVal ? 'warning' : 'success');
+      renderExpenseSummaryCards(); checkAndRenderAlerts(m, true);
+    }
+
+    function renderReport() {
+      const monthInput = document.getElementById('report-month-input');
+      if (!monthInput.value) monthInput.value = getCurrentMonthStr();
+      const m = monthInput.value;
+      const t = getMonthTotals(m, null);
+      const totalB = getBudgetAmount(m, null);
+      const usagePct = totalB > 0 ? (t.net / totalB) * 100 : 0;
+
+      document.getElementById('report-kpi-cards').innerHTML = `
+        <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-xs text-slate-500">原始消費</div><div class="text-xl font-bold mt-1">${fmtMoney(t.raw)} 元</div></div>
+        <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-xs text-slate-500">退款（依原消費月）</div><div class="text-xl font-bold text-emerald-600 mt-1">-${fmtMoney(t.refund)} 元</div></div>
+        <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-xs text-slate-500">實際淨支出</div><div class="text-xl font-bold text-brand-600 mt-1">${fmtMoney(t.net)} 元</div></div>
+        <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-xs text-slate-500">該月總預算</div><div class="text-xl font-bold mt-1">${totalB > 0 ? fmtMoney(totalB) + ' 元' : '未設定'}</div></div>`;
+
+      const progressEl = document.getElementById('report-overall-progress');
+      if (totalB <= 0) {
+        progressEl.innerHTML = `<div class="text-sm text-slate-500">尚未設定 ${m} 的每月總預算。</div>`;
+      } else {
+        const barColor = usagePct >= 100 ? 'bg-rose-600' : (usagePct >= 80 ? 'bg-amber-500' : 'bg-brand-600');
+        progressEl.innerHTML = `
+          <div class="flex justify-between mb-2 text-sm"><span class="font-bold">${m} 總預算執行進度</span><span class="font-bold">${fmtMoney(t.net)} / ${fmtMoney(totalB)} 元 (${usagePct.toFixed(1)}%)</span></div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${barColor}" style="width: ${Math.min(usagePct, 100)}%"></div></div>`;
+      }
+
+      const catStats = db.categories.map(c => {
+        const ct = getMonthTotals(m, c.id);
+        const cb = getBudgetAmount(m, c.id);
+        return { ...c, ...ct, budget: cb, ratio: cb > 0 ? (ct.net / cb) * 100 : null };
+      });
+
+      document.getElementById('report-category-tbody').innerHTML = catStats.map(s => {
+        let ratioBadge = '<span class="text-slate-400 text-xs">未設預算</span>';
+        if (s.ratio !== null) {
+          const cls = s.ratio >= 100 ? 'bg-rose-100 text-rose-700' : (s.ratio >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700');
+          ratioBadge = `<span class="px-2 py-0.5 rounded-md text-xs font-bold ${cls}">${s.ratio.toFixed(1)}%</span>`;
+        }
+        return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 font-semibold">${escapeHtml(s.name)}</td><td class="py-2.5 px-3 text-right">${fmtMoney(s.raw)}</td><td class="py-2.5 px-3 text-right text-emerald-600">${s.refund > 0 ? '-' + fmtMoney(s.refund) : '0'}</td><td class="py-2.5 px-3 text-right font-bold">${fmtMoney(s.net)}</td><td class="py-2.5 px-3 text-right">${s.budget > 0 ? fmtMoney(s.budget) : '-'}</td><td class="py-2.5 px-4 text-right">${ratioBadge}</td></tr>`;
+      }).join('');
+
+      const barsEl = document.getElementById('report-visual-bars');
+      if (t.net <= 0) {
+        barsEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">尚無淨支出資料</div>`;
+      } else {
+        const palette = ['bg-blue-600', 'bg-emerald-500', 'bg-indigo-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-600'];
+        barsEl.innerHTML = catStats.filter(s => s.net > 0).sort((a, b) => b.net - a.net).map((s, idx) => {
+          const share = (s.net / t.net) * 100;
+          return `<div><div class="flex justify-between text-xs mb-1"><span class="font-semibold">${escapeHtml(s.name)}</span><span>${fmtMoney(s.net)} 元 (${share.toFixed(1)}%)</span></div><div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${palette[idx % palette.length]} rounded-full" style="width: ${share}%"></div></div></div>`;
+        }).join('');
+      }
+    }
+
+    function renderCategoriesTable() {
+      document.getElementById('categories-table-body').innerHTML = db.categories.map(c => {
+        const expCount = db.expenses.filter(e => e.category_id === c.id).length;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">#${c.id}</td>
+            <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.name)}</td>
+            <td class="py-3 px-4 space-x-1">
+              ${c.is_default ? '<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">系統預設</span>' : '<span class="px-2 py-0.5 rounded-md text-xs bg-slate-100 text-slate-600">自訂類別</span>'}
+              ${c.active ? '<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">啟用中</span>' : '<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">已停用</span>'}
+            </td>
+            <td class="py-3 px-4 text-right font-medium">${expCount} 筆</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              ${c.is_default ? '<span class="text-xs text-slate-400">受保護</span>' : `
+                <div class="inline-flex items-center gap-1.5">
+                  <button onclick="openEditCategoryModal(${c.id})" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-slate-200 text-slate-700">改名</button>
+                  <button onclick="toggleCategoryActive(${c.id})" class="px-2.5 py-1 rounded-lg text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200">${c.active ? '停用' : '啟用'}</button>
+                  <button onclick="requestDeleteCategory(${c.id})" class="px-2.5 py-1 rounded-lg text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">刪除</button>
+                </div>`}
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function addCategory(event) {
+      event.preventDefault();
+      const input = document.getElementById('new-category-name');
+      const name = input.value.trim();
+      if (!name || DEFAULT_CATEGORIES.includes(name) || db.categories.some(c => c.name === name)) {
+        showToast('名稱不可空白、重複或使用預設名稱！', 'error'); return;
+      }
+      db.seq.categories += 1;
+      db.categories.push({ id: db.seq.categories, name, is_default: 0, active: 1 });
+      saveDB(); input.value = ''; renderCategoriesTable();
+      showToast(`自訂類別「${name}」新增成功！`, 'success');
+    }
+
+    function openEditCategoryModal(id) {
+      const cat = db.categories.find(c => c.id === id);
+      if (!cat || cat.is_default) return;
+      document.getElementById('edit-category-id').value = id;
+      document.getElementById('edit-category-name').value = cat.name;
+      openModal('edit-category-modal');
+    }
+
+    function submitEditCategory(event) {
+      event.preventDefault();
+      const id = Number(document.getElementById('edit-category-id').value);
+      const newName = document.getElementById('edit-category-name').value.trim();
+      const cat = db.categories.find(c => c.id === id);
+      if (!cat || cat.is_default || !newName || DEFAULT_CATEGORIES.includes(newName) || db.categories.some(c => c.id !== id && c.name === newName)) {
+        showToast('名稱無效或重複！', 'error'); return;
+      }
+      cat.name = newName; saveDB(); closeModal('edit-category-modal'); renderCategoriesTable();
+      showToast('類別名稱已修改', 'success');
+    }
+
+    function toggleCategoryActive(id) {
+      const cat = db.categories.find(c => c.id === id);
+      if (!cat || cat.is_default) return;
+      cat.active = cat.active ? 0 : 1; saveDB(); renderCategoriesTable();
+      showToast(cat.active ? '類別已重新啟用' : '類別已停用，歷史資料保留', 'info');
+    }
+
+    function requestDeleteCategory(id) {
+      const cat = db.categories.find(c => c.id === id);
+      if (!cat || cat.is_default) return;
+      if (db.expenses.some(e => e.category_id === id)) { showToast('已有歷史消費，僅能停用不可刪除！', 'error'); return; }
+      openConfirmModal('確定刪除此自訂類別？', `即將刪除「${cat.name}」。`, () => {
+        db.categories = db.categories.filter(c => c.id !== id);
+        db.monthly_budgets = db.monthly_budgets.filter(b => b.category_id !== id);
+        saveDB(); renderCategoriesTable(); showToast('類別已刪除', 'success');
+      });
+    }
+
+    function getBackups() { try { return JSON.parse(localStorage.getItem(BACKUPS_KEY) || '[]'); } catch { return []; } }
+    function saveBackups(list) { localStorage.setItem(BACKUPS_KEY, JSON.stringify(list)); }
+    function formatTimestampFilename() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `expense_backup_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.json`;
+    }
+
+    function createBackupSnapshot(notify = true) {
+      const list = getBackups();
+      const filename = formatTimestampFilename();
+      list.unshift({ id: Date.now(), filename, created_at: new Date().toLocaleString('zh-TW'), expense_count: db.expenses.length, refund_count: db.refunds.length, snapshot: JSON.parse(JSON.stringify(db)) });
+      if (list.length > 20) list.length = 20;
+      saveBackups(list);
+      if (notify) showToast(`備份完成：${filename}`, 'success');
+      renderBackupList();
+    }
+
+    function quickBackup() { createBackupSnapshot(true); }
+
+    function renderBackupList() {
+      const container = document.getElementById('backup-list-container');
+      const list = getBackups();
+      if (list.length === 0) {
+        container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-400">尚無備份快照，點擊上方「立即建立備份快照」即可保存當前狀態。</div>`;
+        return;
+      }
+      container.innerHTML = list.map((b, idx) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2"><span class="font-mono text-sm font-bold text-slate-800">${escapeHtml(b.filename)}</span>${idx === 0 ? '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-700">最新</span>' : ''}</div>
+            <div class="text-xs text-slate-500">建立時間：${escapeHtml(b.created_at)} ｜ ${b.expense_count} 筆消費、${b.refund_count} 筆退款</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="requestRestoreSnapshot(${b.id})" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">還原此備份</button>
+            <button onclick="deleteBackupSnapshot(${b.id})" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border text-xs">刪除</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function requestRestoreSnapshot(backupId) {
+      const target = getBackups().find(b => b.id === backupId);
+      if (!target) return;
+      openConfirmModal('確定還原備份？', `系統將先自動備份目前資料，再還原至「${target.filename}」。`, () => {
+        createBackupSnapshot(false);
+        db = JSON.parse(JSON.stringify(target.snapshot));
+        saveDB(); renderExpenseSummaryCards(); renderExpensesTable(); renderBackupList();
+        checkAndRenderAlerts(getCurrentMonthStr(), false);
+        showToast('還原完成！', 'success');
+      });
+    }
+
+    function deleteBackupSnapshot(backupId) {
+      saveBackups(getBackups().filter(b => b.id !== backupId));
+      renderBackupList(); showToast('備份快照已移除', 'info');
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = formatTimestampFilename(); a.click();
+      URL.revokeObjectURL(url); showToast('已匯出 JSON 備份檔案', 'success');
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.refunds)) throw new Error();
+          createBackupSnapshot(false);
+          db = parsed; saveDB(); switchTab('expenses'); checkAndRenderAlerts(getCurrentMonthStr(), false);
+          showToast('JSON 備份檔匯入成功！', 'success');
+        } catch { showToast('檔案格式無效', 'error'); }
+        finally { event.target.value = ''; }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetDemoData() {
+      openConfirmModal('確定重置為預設範例資料？', '將先備份目前資料，再恢復為初始預設範例。', () => {
+        createBackupSnapshot(false); seedDefaultDatabase(); switchTab('expenses');
+        checkAndRenderAlerts(getCurrentMonthStr(), false); showToast('已重置為預設範例資料', 'success');
+      });
+    }
+
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+    function openConfirmModal(title, message, onYes) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-message').textContent = message;
+      confirmCallback = onYes; openModal('confirm-modal');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const yesBtn = document.getElementById('confirm-modal-yes-btn');
+      if (yesBtn) {
+        yesBtn.addEventListener('click', () => {
+          closeModal('confirm-modal');
+          if (typeof confirmCallback === 'function') { const fn = confirmCallback; confirmCallback = null; fn(); }
+        });
+      }
+      loadDB(); onFilterModeChange(); renderExpenseSummaryCards(); renderExpensesTable();
+      checkAndRenderAlerts(getCurrentMonthStr(), false);
+    });
+  </script>
+</body>
+</html>
